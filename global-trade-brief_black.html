@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>El nuevo mapa del comercio global · 2025</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root {
+  --ink: #0a0a0f;
+  --ink2: #12121a;
+  --ink3: #1c1c28;
+  --gold: #c9a84c;
+  --gold2: #e8c97a;
+  --gold-dim: rgba(201,168,76,0.15);
+  --gold-line: rgba(201,168,76,0.3);
+  --white: #f5f2ec;
+  --muted: #8a8880;
+  --muted2: #5a5855;
+  --accent-blue: #4a9ebb;
+  --accent-red: #c0453a;
+  --accent-green: #5a9e6b;
+  --border: rgba(201,168,76,0.2);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--ink);
+  color: var(--white);
+  font-family: 'DM Sans', sans-serif;
+  font-weight: 300;
+  line-height: 1.6;
+  overflow-x: hidden;
+}
+
+/* ── NAV ── */
+nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 1.25rem 3rem;
+  background: rgba(10,10,15,0.92);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+}
+.nav-brand {
+  font-family: 'Playfair Display', serif;
+  font-size: 13px; letter-spacing: 0.15em;
+  color: var(--gold); text-transform: uppercase;
+}
+.nav-links {
+  display: flex; gap: 2rem; list-style: none;
+}
+.nav-links a {
+  font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--muted); text-decoration: none;
+  transition: color .2s;
+}
+.nav-links a:hover { color: var(--gold); }
+
+/* ── HERO ── */
+.hero {
+  min-height: 100vh;
+  display: flex; flex-direction: column;
+  justify-content: flex-end;
+  padding: 0 3rem 5rem;
+  position: relative;
+  overflow: hidden;
+}
+.hero-bg {
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse 80% 60% at 60% 40%, rgba(201,168,76,0.06) 0%, transparent 70%),
+              radial-gradient(ellipse 40% 40% at 20% 80%, rgba(74,158,187,0.05) 0%, transparent 60%);
+}
+.hero-grid {
+  position: absolute; inset: 0; opacity: 0.03;
+  background-image: linear-gradient(var(--white) 1px, transparent 1px),
+                    linear-gradient(90deg, var(--white) 1px, transparent 1px);
+  background-size: 60px 60px;
+}
+.hero-tag {
+  font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase;
+  color: var(--gold); margin-bottom: 1.5rem;
+  opacity: 0; animation: fadeUp .8s .2s forwards;
+}
+.hero-title {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(3rem, 7vw, 6.5rem);
+  font-weight: 400; line-height: 1.05;
+  max-width: 800px;
+  opacity: 0; animation: fadeUp .8s .4s forwards;
+}
+.hero-title em { font-style: italic; color: var(--gold2); }
+.hero-sub {
+  font-size: 16px; color: var(--muted); max-width: 520px;
+  margin-top: 1.5rem; line-height: 1.7;
+  opacity: 0; animation: fadeUp .8s .6s forwards;
+}
+.hero-meta {
+  display: flex; gap: 3rem; margin-top: 3rem;
+  opacity: 0; animation: fadeUp .8s .8s forwards;
+}
+.hero-stat { border-left: 1px solid var(--gold-line); padding-left: 1.25rem; }
+.hero-stat-n {
+  font-family: 'Playfair Display', serif;
+  font-size: 2.5rem; font-weight: 700;
+  color: var(--gold2); line-height: 1;
+}
+.hero-stat-l { font-size: 11px; color: var(--muted); letter-spacing: 0.05em; margin-top: 4px; }
+.scroll-hint {
+  position: absolute; bottom: 2rem; right: 3rem;
+  font-size: 11px; letter-spacing: 0.15em; text-transform: uppercase;
+  color: var(--muted2); display: flex; align-items: center; gap: 8px;
+  opacity: 0; animation: fadeUp .8s 1.2s forwards;
+}
+.scroll-hint::after {
+  content: ''; display: block;
+  width: 40px; height: 1px; background: var(--muted2);
+}
+
+/* ── SECTIONS ── */
+section { padding: 6rem 3rem; }
+.section-label {
+  font-size: 10px; letter-spacing: 0.25em; text-transform: uppercase;
+  color: var(--gold); margin-bottom: .75rem;
+  display: flex; align-items: center; gap: 12px;
+}
+.section-label::before {
+  content: ''; display: block;
+  width: 24px; height: 1px; background: var(--gold);
+}
+.section-title {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(2rem, 4vw, 3.2rem);
+  font-weight: 400; line-height: 1.15; margin-bottom: 1.5rem;
+}
+.section-intro {
+  font-size: 16px; color: var(--muted);
+  max-width: 640px; line-height: 1.8; margin-bottom: 3rem;
+}
+
+/* ── INSIGHT CARDS ── */
+.insight-row {
+  display: grid; grid-template-columns: repeat(3,1fr); gap: 1.5px;
+  margin-bottom: 4rem;
+  border: 1.5px solid var(--border); border-radius: 2px;
+  overflow: hidden;
+}
+.insight-card {
+  background: var(--ink2);
+  padding: 2rem 1.75rem;
+  position: relative; overflow: hidden;
+  transition: background .3s;
+  cursor: default;
+}
+.insight-card:hover { background: var(--ink3); }
+.insight-card::after {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0;
+  height: 2px; background: var(--gold);
+  transform: scaleX(0); transform-origin: left;
+  transition: transform .4s;
+}
+.insight-card:hover::after { transform: scaleX(1); }
+.insight-n {
+  font-family: 'Playfair Display', serif;
+  font-size: 3.5rem; font-weight: 700;
+  line-height: 1; margin-bottom: .5rem;
+}
+.insight-n.gold { color: var(--gold2); }
+.insight-n.blue { color: var(--accent-blue); }
+.insight-n.red  { color: var(--accent-red); }
+.insight-n.green{ color: var(--accent-green); }
+.insight-label { font-size: 12px; color: var(--muted); line-height: 1.5; }
+.insight-source { font-size: 10px; color: var(--muted2); margin-top: 1rem; letter-spacing: 0.05em; }
+
+/* ── MAP ── */
+#map-section { background: var(--ink2); }
+.map-container { position: relative; }
+#world-map { width: 100%; }
+.map-legend {
+  display: flex; gap: 2rem; flex-wrap: wrap;
+  margin-top: 1.5rem;
+}
+.map-legend-item {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 11px; color: var(--muted); letter-spacing: 0.05em;
+}
+.map-legend-dot {
+  width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
+}
+.map-tabs {
+  display: flex; gap: 0; margin-bottom: 2rem;
+  border: 1px solid var(--border); border-radius: 2px;
+  overflow: hidden; width: fit-content;
+}
+.map-tab {
+  padding: .5rem 1.25rem; font-size: 11px; letter-spacing: 0.1em;
+  text-transform: uppercase; background: transparent;
+  color: var(--muted); border: none; cursor: pointer;
+  transition: all .2s; border-right: 1px solid var(--border);
+}
+.map-tab:last-child { border-right: none; }
+.map-tab.active { background: var(--gold); color: var(--ink); font-weight: 500; }
+.map-tooltip {
+  position: fixed; pointer-events: none;
+  background: var(--ink3); border: 1px solid var(--gold-line);
+  padding: .625rem 1rem; border-radius: 2px;
+  font-size: 12px; color: var(--white);
+  opacity: 0; transition: opacity .15s; z-index: 200;
+  max-width: 200px;
+}
+.map-tooltip strong { color: var(--gold2); display: block; margin-bottom: 2px; }
+
+/* ── CHARTS ── */
+.charts-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 2rem;
+  margin-bottom: 2rem;
+}
+.chart-card {
+  background: var(--ink2); border: 1px solid var(--border);
+  border-radius: 2px; padding: 2rem;
+}
+.chart-card-full {
+  background: var(--ink2); border: 1px solid var(--border);
+  border-radius: 2px; padding: 2rem; margin-bottom: 2rem;
+}
+.chart-title {
+  font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--muted); margin-bottom: .25rem;
+}
+.chart-headline {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.1rem; margin-bottom: 1.5rem; line-height: 1.3;
+}
+.chart-wrap { position: relative; }
+
+/* ── FLOW DIAGRAM ── */
+.flow-section { background: var(--ink); }
+.flow-diagram {
+  display: flex; align-items: flex-start;
+  gap: 0; margin: 2rem 0; overflow-x: auto;
+}
+.flow-col {
+  flex: 1; min-width: 140px;
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+}
+.flow-col-label {
+  font-size: 10px; letter-spacing: 0.15em; text-transform: uppercase;
+  color: var(--muted); text-align: center; margin-bottom: 8px;
+}
+.flow-node-box {
+  width: 100%; background: var(--ink2);
+  border: 1px solid var(--border); border-radius: 2px;
+  padding: .875rem .75rem; text-align: center;
+  font-size: 12px; line-height: 1.4;
+  transition: border-color .2s, background .2s;
+  cursor: default;
+}
+.flow-node-box:hover { border-color: var(--gold); background: var(--ink3); }
+.flow-node-box.hi { border-color: var(--gold); background: var(--gold-dim); color: var(--gold2); }
+.flow-node-box.dim { opacity: 0.45; text-decoration: line-through; }
+.flow-node-box .flag { font-size: 18px; display: block; margin-bottom: 4px; }
+.flow-arrow-col {
+  display: flex; align-items: center; justify-content: center;
+  padding: 0 .5rem; margin-top: 2.5rem;
+  color: var(--muted2); font-size: 18px; flex-shrink: 0;
+}
+
+/* ── KEY INSIGHTS ── */
+.key-insights {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 1px;
+  background: var(--border); border: 1px solid var(--border);
+  border-radius: 2px; overflow: hidden; margin: 3rem 0;
+}
+.ki-card {
+  background: var(--ink2); padding: 2.5rem 2rem;
+  transition: background .3s;
+}
+.ki-card:hover { background: var(--ink3); }
+.ki-num {
+  font-family: 'Playfair Display', serif; font-size: 5rem;
+  font-weight: 700; line-height: 1;
+  color: var(--border); margin-bottom: 1rem;
+}
+.ki-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.3rem; margin-bottom: .75rem; line-height: 1.3;
+}
+.ki-text { font-size: 14px; color: var(--muted); line-height: 1.7; }
+
+/* ── CONCLUSIONS ── */
+.conclusions { background: var(--ink2); }
+.conclusion-list { list-style: none; max-width: 700px; }
+.conclusion-list li {
+  padding: 1.5rem 0; border-bottom: 1px solid var(--border);
+  display: flex; gap: 1.5rem; align-items: flex-start;
+  opacity: 0; transform: translateY(16px);
+  transition: opacity .5s, transform .5s;
+}
+.conclusion-list li.visible { opacity: 1; transform: none; }
+.conclusion-list li:last-child { border-bottom: none; }
+.conc-n {
+  font-family: 'Playfair Display', serif; font-size: 1.8rem;
+  color: var(--gold-line); flex-shrink: 0; line-height: 1;
+  margin-top: 2px;
+}
+.conc-title { font-size: 15px; font-weight: 500; margin-bottom: .375rem; }
+.conc-text { font-size: 13px; color: var(--muted); line-height: 1.6; }
+
+/* ── FOOTER ── */
+footer {
+  padding: 3rem; border-top: 1px solid var(--border);
+  display: flex; justify-content: space-between; align-items: flex-end;
+  flex-wrap: wrap; gap: 1rem;
+}
+.footer-brand {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.5rem; color: var(--gold2);
+}
+.footer-meta { font-size: 11px; color: var(--muted2); line-height: 1.7; }
+
+/* ── ANIMATIONS ── */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(24px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.reveal {
+  opacity: 0; transform: translateY(20px);
+  transition: opacity .7s, transform .7s;
+}
+.reveal.visible { opacity: 1; transform: none; }
+
+/* ── BAR RACE ── */
+.bar-race { margin: 1.5rem 0; }
+.br-item {
+  display: flex; align-items: center; gap: 12px; margin-bottom: 10px;
+}
+.br-label { font-size: 12px; color: var(--muted); width: 80px; text-align: right; flex-shrink: 0; }
+.br-track {
+  flex: 1; background: rgba(255,255,255,0.04);
+  border-radius: 1px; height: 28px; overflow: hidden; position: relative;
+}
+.br-fill {
+  height: 100%; border-radius: 1px;
+  display: flex; align-items: center; padding: 0 10px;
+  justify-content: flex-end;
+  font-size: 11px; font-weight: 500;
+  transition: width 1.2s cubic-bezier(.4,0,.2,1);
+  width: 0;
+}
+.br-fill.gold-fill   { background: rgba(201,168,76,0.85); color: var(--ink); }
+.br-fill.blue-fill   { background: rgba(74,158,187,0.8); color: var(--ink); }
+.br-fill.green-fill  { background: rgba(90,158,107,0.8); color: var(--ink); }
+.br-fill.red-fill    { background: rgba(192,69,58,0.7);  color: var(--white); }
+.br-fill.gray-fill   { background: rgba(90,88,85,0.6);   color: var(--white); }
+
+/* mobile */
+@media(max-width:768px){
+  nav { padding: 1rem 1.5rem; }
+  .nav-links { display: none; }
+  .hero, section { padding-left: 1.5rem; padding-right: 1.5rem; }
+  .insight-row { grid-template-columns: 1fr; }
+  .charts-grid { grid-template-columns: 1fr; }
+  .key-insights { grid-template-columns: 1fr; }
+  footer { flex-direction: column; }
+  .hero-meta { flex-wrap: wrap; gap: 1.5rem; }
+}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-brand">Trade Intelligence · 2025</div>
+  <ul class="nav-links">
+    <li><a href="#mapa">Mapa</a></li>
+    <li><a href="#datos">Datos</a></li>
+    <li><a href="#flujos">Flujos</a></li>
+    <li><a href="#conclusiones">Conclusiones</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-grid"></div>
+  <p class="hero-tag">McKinsey Global Institute · Análisis estratégico 2025</p>
+  <h1 class="hero-title">El comercio global<br>se <em>reorganiza</em><br>por bloques</h1>
+  <p class="hero-sub">La geopolítica ha reemplazado al coste como principal criterio de las cadenas de suministro. Tres décadas de hiperglobalización se están reescribiendo.</p>
+  <div class="hero-meta">
+    <div class="hero-stat">
+      <div class="hero-stat-n">−7%</div>
+      <div class="hero-stat-l">Distancia geopolítica del comercio 2017–2024</div>
+    </div>
+    <div class="hero-stat">
+      <div class="hero-stat-n">165B$</div>
+      <div class="hero-stat-l">Comercio desviado del corredor EEUU–China en 2025</div>
+    </div>
+    <div class="hero-stat">
+      <div class="hero-stat-n">40%</div>
+      <div class="hero-stat-l">Crecimiento del comercio relacionado con IA en 2025</div>
+    </div>
+  </div>
+  <div class="scroll-hint">Desplaza para explorar</div>
+</div>
+
+<!-- INSIGHT CARDS -->
+<section style="padding-top:5rem;padding-bottom:5rem;">
+  <p class="section-label">Hallazgos clave</p>
+  <h2 class="section-title reveal">Seis números<br>que lo explican todo</h2>
+  <p class="section-intro reveal">Basado en el informe de McKinsey Global Institute, enero 2025, y su actualización de 2026.</p>
+  <div class="insight-row reveal">
+    <div class="insight-card">
+      <div class="insight-n gold">−6pp</div>
+      <div class="insight-label">Cuota de China en importaciones manufactureras de EEUU desde 2017. Cayó del 24% al 15% en 2024.</div>
+      <div class="insight-source">McKinsey MGI · 2025</div>
+    </div>
+    <div class="insight-card">
+      <div class="insight-n blue">+4pp</div>
+      <div class="insight-label">Cuota ganada por ASEAN (Vietnam, Tailandia, Indonesia) en las importaciones de EEUU desde 2017.</div>
+      <div class="insight-source">McKinsey MGI · 2025</div>
+    </div>
+    <div class="insight-card">
+      <div class="insight-n red">−30%</div>
+      <div class="insight-label">Caída del comercio directo EEUU–China en 2025 tras los aranceles más altos desde la Segunda Guerra Mundial.</div>
+      <div class="insight-source">McKinsey MGI · 2026 update</div>
+    </div>
+    <div class="insight-card">
+      <div class="insight-n gold">25%</div>
+      <div class="insight-label">Del valor de las exportaciones electrónicas de Vietnam que tiene origen chino en 2023. Era el 10% en 2015. El desacoplamiento es más superficial de lo que parece.</div>
+      <div class="insight-source">McKinsey MGI · 2025</div>
+    </div>
+    <div class="insight-card">
+      <div class="insight-n green">40%</div>
+      <div class="insight-label">Crecimiento del comercio relacionado con IA (chips, servidores, centros de datos) en 2025, vs. 6,5% de media global. Un tercio del crecimiento comercial mundial.</div>
+      <div class="insight-source">McKinsey MGI · 2026 update</div>
+    </div>
+    <div class="insight-card">
+      <div class="insight-n blue">#1</div>
+      <div class="insight-label">ASEAN se convierte en el mayor socio comercial regional de China en 2024, superando a los 30 países europeos.</div>
+      <div class="insight-source">McKinsey MGI · 2025</div>
+    </div>
+  </div>
+</section>
+
+<!-- MAP SECTION -->
+<section id="mapa" style="background:var(--ink2); padding-top:5rem;">
+  <p class="section-label">Mapa geopolítico</p>
+  <h2 class="section-title reveal">El mundo se divide<br>en bloques comerciales</h2>
+  <p class="section-intro reveal">Selecciona una perspectiva para ver cómo se está reorganizando el comercio global según distancia geopolítica.</p>
+  <div class="map-tabs reveal">
+    <button class="map-tab active" data-view="geo">Bloques geopolíticos</button>
+    <button class="map-tab" data-view="winners">Ganadores del giro</button>
+    <button class="map-tab" data-view="china">Reorientación china</button>
+  </div>
+  <div class="map-container">
+    <div id="world-map"></div>
+    <div class="map-legend reveal" id="map-legend"></div>
+  </div>
+  <div class="map-tooltip" id="tooltip"></div>
+</section>
+
+<!-- CHARTS -->
+<section id="datos" style="padding-top:5rem;">
+  <p class="section-label">Análisis cuantitativo</p>
+  <h2 class="section-title reveal">La reconfiguración<br>en datos</h2>
+
+  <div class="chart-card-full reveal">
+    <div class="chart-title">Cuota en importaciones manufactureras de EEUU</div>
+    <div class="chart-headline">Cómo China pierde terreno y ASEAN lo gana (2017 → 2024)</div>
+    <div class="chart-wrap" style="height:260px;">
+      <canvas id="shareChart"></canvas>
+    </div>
+  </div>
+
+  <div class="charts-grid">
+    <div class="chart-card reveal">
+      <div class="chart-title">Crecimiento comercial por sector · 2025</div>
+      <div class="chart-headline">La IA lidera el comercio mundial</div>
+      <div class="chart-wrap" style="height:240px;">
+        <canvas id="sectorChart"></canvas>
+      </div>
+    </div>
+    <div class="chart-card reveal">
+      <div class="chart-title">Inversión anunciada en fabricación 2022–2024</div>
+      <div class="chart-headline">El nuevo destino del capital global ($B)</div>
+      <div class="chart-wrap" style="height:240px;"></div>
+      <div class="bar-race" id="investBars"></div>
+    </div>
+  </div>
+
+  <div class="chart-card-full reveal">
+    <div class="chart-title">Distancia geopolítica del comercio</div>
+    <div class="chart-headline">El comercio se acorta en términos geopolíticos desde 2017</div>
+    <div class="chart-wrap" style="height:220px;">
+      <canvas id="distChart"></canvas>
+    </div>
+  </div>
+</section>
+
+<!-- FLOW SECTION -->
+<section id="flujos" class="flow-section" style="padding-top:5rem;">
+  <p class="section-label">Anatomía del cambio</p>
+  <h2 class="section-title reveal">De una cadena global<br>a tres bloques regionales</h2>
+  <p class="section-intro reveal">La arquitectura del comercio mundial está pasando de una cadena única y optimizada en coste a un sistema de bloques con lógica geopolítica.</p>
+
+  <div class="key-insights reveal">
+    <div class="ki-card">
+      <div class="ki-num">01</div>
+      <div class="ki-title">El "China wash": el truco del desacoplamiento invisible</div>
+      <div class="ki-text">Muchos productos que EEUU importa de Vietnam o México siguen conteniendo componentes chinos. El desacoplamiento en papel es mayor que el real. El 25% del valor de las exportaciones electrónicas vietnamitas tiene origen chino (2023), frente al 10% en 2015.</div>
+    </div>
+    <div class="ki-card">
+      <div class="ki-num">02</div>
+      <div class="ki-title">Los "no alineados" son los grandes ganadores</div>
+      <div class="ki-text">India, Brasil y ASEAN aumentan comercio con todos los bloques simultáneamente. Tienen la ventaja de no estar comprometidos geopolíticamente con ningún bando, captando flujos de EEUU, China y Europa a la vez.</div>
+    </div>
+    <div class="ki-card">
+      <div class="ki-num">03</div>
+      <div class="ki-title">China no pierde: se reorienta hacia el Sur Global</div>
+      <div class="ki-text">ASEAN supera a Europa como mayor socio regional de China en 2024. Latinoamérica y África absorben exportaciones que antes iban a EEUU. China baja precios un 8% de media para colocar productos en nuevos mercados.</div>
+    </div>
+    <div class="ki-card">
+      <div class="ki-num">04</div>
+      <div class="ki-title">La IA reescribe los flujos de semiconductores</div>
+      <div class="ki-text">El boom de los centros de datos dispara el comercio de chips y servidores un 40% en 2025. Taiwán, Corea del Sur y partes de SE Asia se convierten en los nuevos centros neurálgicos del comercio tecnológico, principalmente hacia EEUU.</div>
+    </div>
+  </div>
+
+  <h3 style="font-family:'Playfair Display',serif;font-size:1.4rem;font-weight:400;margin-bottom:1.5rem;color:var(--muted);" class="reveal">El nuevo mapa de flujos comerciales</h3>
+  <div class="flow-diagram reveal">
+    <div class="flow-col">
+      <div class="flow-col-label">Bloque occidental</div>
+      <div class="flow-node-box hi"><span class="flag">🇺🇸</span>EEUU</div>
+      <div class="flow-node-box hi"><span class="flag">🇲🇽</span>México<br><span style="font-size:10px;color:var(--muted)">+2pp cuota</span></div>
+      <div class="flow-node-box" style="border-color:rgba(201,168,76,0.4)"><span class="flag">🇪🇺</span>Europa</div>
+    </div>
+    <div class="flow-arrow-col">⟷</div>
+    <div class="flow-col">
+      <div class="flow-col-label">No alineados</div>
+      <div class="flow-node-box" style="border-color:var(--accent-blue)"><span class="flag">🇮🇳</span>India<br><span style="font-size:10px;color:var(--muted)">comercia con todos</span></div>
+      <div class="flow-node-box" style="border-color:var(--accent-blue)"><span class="flag">🌏</span>ASEAN<br><span style="font-size:10px;color:var(--muted)">+4pp cuota EEUU</span></div>
+      <div class="flow-node-box" style="border-color:var(--accent-blue)"><span class="flag">🇧🇷</span>Brasil<br><span style="font-size:10px;color:var(--muted)">crecimiento bilateral</span></div>
+    </div>
+    <div class="flow-arrow-col">⟷</div>
+    <div class="flow-col">
+      <div class="flow-col-label">Bloque chino</div>
+      <div class="flow-node-box" style="border-color:rgba(192,69,58,0.6)"><span class="flag">🇨🇳</span>China<br><span style="font-size:10px;color:var(--muted)">29% fab. mundial</span></div>
+      <div class="flow-node-box" style="border-color:rgba(192,69,58,0.4)"><span class="flag">🌏</span>ASEAN<br><span style="font-size:10px;color:var(--muted)">mayor socio de China</span></div>
+      <div class="flow-node-box" style="border-color:rgba(192,69,58,0.4)"><span class="flag">🌍</span>Sur Global<br><span style="font-size:10px;color:var(--muted)">Latam, África, Rusia</span></div>
+    </div>
+    <div class="flow-arrow-col" style="flex-direction:column;justify-content:flex-start;padding-top:2.5rem;gap:.5rem;">
+      <span style="font-size:10px;color:var(--accent-green);letter-spacing:.05em;">IA</span>
+      <span style="color:var(--accent-green);">↑</span>
+    </div>
+    <div class="flow-col">
+      <div class="flow-col-label">Hub tecnológico</div>
+      <div class="flow-node-box" style="border-color:var(--accent-green)"><span class="flag">🇹🇼</span>Taiwán<br><span style="font-size:10px;color:var(--muted)">chips avanzados</span></div>
+      <div class="flow-node-box" style="border-color:var(--accent-green)"><span class="flag">🇰🇷</span>Corea del Sur<br><span style="font-size:10px;color:var(--muted)">semiconductores</span></div>
+      <div class="flow-node-box" style="border-color:rgba(90,158,107,0.4)"><span class="flag">🇯🇵</span>Japón<br><span style="font-size:10px;color:var(--muted)">componentes críticos</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- CONCLUSIONS -->
+<section id="conclusiones" class="conclusions" style="padding-top:5rem;">
+  <p class="section-label">Implicaciones estratégicas</p>
+  <h2 class="section-title reveal">Lo que todo CEO<br>debe saber ahora</h2>
+  <ul class="conclusion-list">
+    <li>
+      <span class="conc-n">01</span>
+      <div>
+        <div class="conc-title">El desacoplamiento real es más lento que el aparente</div>
+        <div class="conc-text">Reducir la cuota de China en importaciones directas no equivale a reducir la exposición a China. Las cadenas de valor indirectas (a través de Vietnam, México o Turquía) mantienen el contenido chino. Hay que medir la exposición en valor añadido, no en origen del envío.</div>
+      </div>
+    </li>
+    <li>
+      <span class="conc-n">02</span>
+      <div>
+        <div class="conc-title">La geopolítica es ahora una variable de supply chain</div>
+        <div class="conc-text">Las empresas deben mapear su cadena de suministro con una capa geopolítica superpuesta: ¿qué pasa si X país impone aranceles o cierra sus puertos? La distancia geopolítica debe ser un KPI de procurement.</div>
+      </div>
+    </li>
+    <li>
+      <span class="conc-n">03</span>
+      <div>
+        <div class="conc-title">Los "no alineados" merecen más atención estratégica</div>
+        <div class="conc-text">India, Indonesia, Vietnam y Brasil son los únicos países que pueden crecer con independencia del resultado de la rivalidad EEUU–China. Son los nodos más resilientes del nuevo sistema y los que mejor pueden absorber disrupciones en cualquier dirección.</div>
+      </div>
+    </li>
+    <li>
+      <span class="conc-n">04</span>
+      <div>
+        <div class="conc-title">La IA está creando un nuevo corredor de comercio premium</div>
+        <div class="conc-text">El boom de infraestructura de IA genera un flujo comercial nuevo: chips y servidores de Taiwán/Corea hacia EEUU y Europa, con crecimientos del 40%. Las empresas que forman parte de esta cadena están en la posición más privilegiada del comercio global actual.</div>
+      </div>
+    </li>
+    <li>
+      <span class="conc-n">05</span>
+      <div>
+        <div class="conc-title">La fragmentación tiene un coste: más concentración o más distancia</div>
+        <div class="conc-text">McKinsey advierte del dilema fundamental: si el mundo comercia solo con aliados, la concentración de importaciones sube un 13% y el crecimiento cae. Si diversifica sin criterio geopolítico, la distancia política del comercio sube. No hay solución sin trade-off.</div>
+      </div>
+    </li>
+  </ul>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div>
+    <div class="footer-brand">Trade Intelligence</div>
+    <div class="footer-meta" style="margin-top:.5rem;">Basado en McKinsey Global Institute<br>Geopolitics and the Geometry of Global Trade · 2025 & 2026</div>
+  </div>
+  <div class="footer-meta" style="text-align:right;">
+    Datos: UN Comtrade · CEPII · US Census Bureau<br>
+    Elaboración propia con datos de McKinsey MGI
+  </div>
+</footer>
+
+<script>
+/* ── REVEAL ON SCROLL ── */
+const revealEls = document.querySelectorAll('.reveal');
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => { if(e.isIntersecting) { e.target.classList.add('visible'); } });
+}, { threshold: 0.12 });
+revealEls.forEach(el => observer.observe(el));
+
+const liEls = document.querySelectorAll('.conclusion-list li');
+const liObs = new IntersectionObserver(entries => {
+  entries.forEach((e,i) => {
+    if(e.isIntersecting) {
+      setTimeout(() => e.target.classList.add('visible'), i * 120);
+    }
+  });
+}, { threshold: 0.1 });
+liEls.forEach(el => liObs.observe(el));
+
+/* ── MAP ── */
+const tooltip = document.getElementById('tooltip');
+let currentView = 'geo';
+
+const geoData = {
+  // numeric ISO codes → [color, label, detail]
+  '840': ['#c9a84c','Bloque occidental','EEUU: diversifica activamente desde China'],
+  '484': ['#c9a84c','Bloque occidental','México: primer proveedor de EEUU en 2023'],
+  '124': ['#c9a84c','Bloque occidental','Canadá: profundiza lazos con EEUU'],
+  '826': ['#c9a84c','Bloque occidental','Reino Unido: alineado con EEUU'],
+  '036': ['#c9a84c','Bloque occidental','Australia: AUKUS, pivote anti-China'],
+  '392': ['#c9a84c','Bloque occidental','Japón: aliado estratégico de EEUU'],
+  '410': ['#c9a84c','Bloque occidental','Corea del Sur: hub semiconductores'],
+  '250': ['#c9a84c','Bloque occidental','Francia: miembro G7'],
+  '276': ['#c9a84c','Bloque occidental','Alemania: −6% distancia geopolítica'],
+  '380': ['#c9a84c','Bloque occidental','Italia: G7'],
+  '724': ['#c9a84c','Bloque occidental','España: UE'],
+  '616': ['#c9a84c','Bloque occidental','Polonia: UE, frontera con Rusia'],
+  '528': ['#c9a84c','Bloque occidental','Países Bajos: hub logístico Europa'],
+  '752': ['#c9a84c','Bloque occidental','Suecia: reciente OTAN'],
+  '246': ['#c9a84c','Bloque occidental','Finlandia: reciente OTAN'],
+  '578': ['#c9a84c','Bloque occidental','Noruega: OTAN'],
+  '158': ['#5a9e6b','Hub tecnológico','Taiwán: domina chips avanzados, TSMC'],
+  '156': ['#c0453a','Bloque chino','China: 29% fab. mundial, reorienta al Sur Global'],
+  '643': ['#c0453a','Bloque chino','Rusia: comercio con China dispara post-2022'],
+  '050': ['#4a9ebb','No alineados','Bangladesh: textil, beneficiado del giro'],
+  '356': ['#4a9ebb','No alineados','India: comercia con todos los bloques'],
+  '360': ['#4a9ebb','No alineados','Indonesia: ASEAN, nodo clave'],
+  '764': ['#4a9ebb','No alineados','Tailandia: ASEAN, gana cuota en EEUU'],
+  '704': ['#4a9ebb','No alineados','Vietnam: +4pp cuota en EEUU, pero 25% origen chino'],
+  '458': ['#4a9ebb','No alineados','Malasia: ASEAN, semiconductores'],
+  '702': ['#4a9ebb','No alineados','Singapur: hub financiero y logístico ASEAN'],
+  '076': ['#4a9ebb','No alineados','Brasil: no alineado, crecimiento bilateral'],
+  '586': ['#4a9ebb','No alineados','Pakistán: vínculos con China y Occidente'],
+  '818': ['#4a9ebb','No alineados','Egipto: hub África-Europa'],
+  '566': ['#4a9ebb','No alineados','Nigeria: economía emergente Sur Global'],
+  '710': ['#4a9ebb','No alineados','Sudáfrica: Sur Global'],
+  '404': ['#4a9ebb','No alineados','Kenia: Sur Global'],
+  '682': ['#c0453a','Bloque chino','Arabia Saudí: exporta a China, importa de ambos'],
+  '784': ['#4a9ebb','No alineados','EAU: hub comercial geopolíticamente neutral'],
+  '792': ['#4a9ebb','No alineados','Turquía: comercia con Rusia y Occidente'],
+  '032': ['#4a9ebb','No alineados','Argentina: Sur Global'],
+  '152': ['#4a9ebb','No alineados','Chile: litio, clave para baterías'],
+  '170': ['#4a9ebb','No alineados','Colombia: Sur Global'],
+};
+
+const winnersData = {
+  '704': ['#5a9e6b','Gran ganador','Vietnam: +4pp cuota importaciones EEUU'],
+  '484': ['#5a9e6b','Gran ganador','México: supera a China como proveedor #1 de EEUU en 2023'],
+  '356': ['#5a9e6b','Gran ganador','India: mayor destino de inversión greenfield post-China'],
+  '360': ['#5a9e6b','Gran ganador','Indonesia: ASEAN, captura flujos de China'],
+  '764': ['#5a9e6b','Gran ganador','Tailandia: gana en electrónica y autos'],
+  '458': ['#5a9e6b','Gran ganador','Malasia: semiconductores y electrónica'],
+  '158': ['#5a9e6b','Gran ganador','Taiwán: hub chips IA, +40% comercio 2025'],
+  '840': ['#c9a84c','Moderado','EEUU: gana en energía (exporta más a UE), tecnología'],
+  '076': ['#c9a84c','Moderado','Brasil: gana en commodities a China'],
+  '410': ['#c9a84c','Moderado','Corea del Sur: semiconductores para IA'],
+  '156': ['#c0453a','Pierde cuota','China: −6pp en importaciones EEUU, −30% comercio directo 2025'],
+  '643': ['#c0453a','Pierde cuota','Rusia: aislada de mercados occidentales'],
+  '276': ['#a0453a','Presionado','Alemania: pierde comercio con Rusia, busca nuevos socios'],
+};
+
+const chinaData = {
+  '704': ['#c9a84c','Socio clave China','Vietnam: corredor China → EEUU (reexportación)'],
+  '458': ['#c9a84c','Socio clave China','Malasia: ASEAN, mayor hub de tránsito'],
+  '764': ['#c9a84c','Socio clave China','Tailandia: ASEAN, componentes industriales'],
+  '360': ['#c9a84c','Socio clave China','Indonesia: materias primas + manufacturas'],
+  '356': ['#c9a84c','Socio clave China','India: relación compleja, crece el comercio'],
+  '643': ['#5a9e6b','Aliado estratégico','Rusia: energía por manufacturas chinas'],
+  '076': ['#5a9e6b','Aliado estratégico','Brasil: soja y hierro a China, coches chinos a Brasil'],
+  '818': ['#5a9e6b','Aliado estratégico','Egipto: BRI, infraestructura'],
+  '682': ['#5a9e6b','Aliado estratégico','Arabia Saudí: petróleo a China'],
+  '710': ['#5a9e6b','Aliado estratégico','Sudáfrica: minerales críticos'],
+  '566': ['#5a9e6b','Aliado estratégico','Nigeria: infraestructura BRI, comercio creciente'],
+  '152': ['#5a9e6b','Aliado estratégico','Chile: litio, clave para baterías EV chinas'],
+  '156': ['#c0453a','China','China: reorienta hacia Sur Global y ASEAN'],
+  '840': ['#4a4840','Relación en caída','EEUU: −30% comercio directo en 2025'],
+  '250': ['#4a4840','Relación en caída','Francia: reduce dependencia de China'],
+  '276': ['#4a4840','Relación en caída','Alemania: caída en exportaciones a China'],
+};
+
+function getViewData() {
+  if(currentView==='geo') return geoData;
+  if(currentView==='winners') return winnersData;
+  return chinaData;
+}
+
+function getLegend() {
+  if(currentView==='geo') return [
+    {color:'#c9a84c', label:'Bloque occidental (EEUU + aliados)'},
+    {color:'#c0453a', label:'Bloque chino'},
+    {color:'#4a9ebb', label:'No alineados (India, ASEAN, Brasil…)'},
+    {color:'#5a9e6b', label:'Hub tecnológico (Taiwán)'},
+  ];
+  if(currentView==='winners') return [
+    {color:'#5a9e6b', label:'Grandes ganadores del giro'},
+    {color:'#c9a84c', label:'Ganancia moderada'},
+    {color:'#c0453a', label:'Pierden cuota'},
+  ];
+  return [
+    {color:'#c0453a', label:'China'},
+    {color:'#c9a84c', label:'Socios clave (ASEAN, reexportación)'},
+    {color:'#5a9e6b', label:'Aliados estratégicos (Sur Global)'},
+    {color:'#4a4840', label:'Relaciones en caída'},
+  ];
+}
+
+function renderLegend() {
+  const leg = document.getElementById('map-legend');
+  leg.innerHTML = getLegend().map(l =>
+    `<div class="map-legend-item"><div class="map-legend-dot" style="background:${l.color}"></div>${l.label}</div>`
+  ).join('');
+}
+
+function renderMap() {
+  const container = document.getElementById('world-map');
+  container.innerHTML = '';
+  const vd = getViewData();
+  const w = container.getBoundingClientRect().width || 900;
+  const h = Math.round(w * 0.52);
+  const svg = d3.select(container).append('svg')
+    .attr('viewBox',`0 0 ${w} ${h}`)
+    .attr('width','100%');
+
+  const proj = d3.geoNaturalEarth1().scale(w/6.2).translate([w/2, h/2]);
+  const path = d3.geoPath(proj);
+
+  svg.append('rect').attr('width',w).attr('height',h).attr('fill','#0e0e18');
+
+  d3.json('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json').then(world => {
+    const features = topojson.feature(world, world.objects.countries).features;
+    svg.selectAll('path').data(features).join('path')
+      .attr('d', path)
+      .attr('fill', d => {
+        const entry = vd[String(d.id)];
+        return entry ? entry[0] : '#1e1e2a';
+      })
+      .attr('stroke','#0a0a0f')
+      .attr('stroke-width', 0.4)
+      .style('cursor', d => vd[String(d.id)] ? 'pointer' : 'default')
+      .on('mousemove', (event, d) => {
+        const entry = vd[String(d.id)];
+        if(!entry) return;
+        tooltip.style.opacity = '1';
+        tooltip.style.left = (event.clientX + 14) + 'px';
+        tooltip.style.top  = (event.clientY - 10) + 'px';
+        tooltip.innerHTML = `<strong>${entry[1]}</strong>${entry[2]}`;
+      })
+      .on('mouseleave', () => { tooltip.style.opacity = '0'; });
+  });
+
+  renderLegend();
+}
+
+document.querySelectorAll('.map-tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.map-tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentView = btn.dataset.view;
+    renderMap();
+  });
+});
+
+renderMap();
+
+/* ── CHART: SHARE ── */
+new Chart(document.getElementById('shareChart'), {
+  type: 'bar',
+  data: {
+    labels: ['China','México','ASEAN','Europa','Canadá','Resto'],
+    datasets: [
+      {
+        label: '2017', data: [24, 13, 8, 16, 13, 26],
+        backgroundColor: 'rgba(255,255,255,0.12)', borderRadius: 2,
+      },
+      {
+        label: '2024', data: [15, 15, 12, 17, 13, 28],
+        backgroundColor: ['#c0453a','#c9a84c','#4a9ebb','rgba(201,168,76,0.5)','rgba(201,168,76,0.3)','rgba(255,255,255,0.2)'],
+        borderRadius: 2,
+      }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false },
+      tooltip: { callbacks: { label: ctx => ` ${ctx.dataset.label}: ${ctx.parsed.y}%` } }
+    },
+    scales: {
+      x: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#8a8880', font: { size: 11 } } },
+      y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#8a8880', font: { size: 11 }, callback: v => v+'%' }, min: 0, max: 30 }
+    }
+  }
+});
+
+/* ── CHART: SECTOR ── */
+new Chart(document.getElementById('sectorChart'), {
+  type: 'bar',
+  data: {
+    labels: ['IA / chips','Bienes cap.','Autos EV','Químicos','Media global','Energía'],
+    datasets: [{
+      data: [40, 12, 9, 7, 6.5, -9],
+      backgroundColor: ctx => ctx.parsed.y >= 0 ?
+        (ctx.dataIndex === 0 ? '#5a9e6b' : 'rgba(201,168,76,0.5)') :
+        'rgba(192,69,58,0.7)',
+      borderRadius: 2,
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false },
+      tooltip: { callbacks: { label: ctx => ` ${ctx.parsed.x > 0 ? '+' : ''}${ctx.parsed.x}%` } }
+    },
+    scales: {
+      x: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#8a8880', font:{size:11}, callback: v => v+'%' } },
+      y: { grid: { display: false }, ticks: { color: '#8a8880', font:{size:11} } }
+    }
+  }
+});
+
+/* ── BAR RACE: INVESTMENT ── */
+const investData = [
+  { label:'EEUU', pct:100, val:'640B$', cls:'gold-fill' },
+  { label:'India', pct:47,  val:'300B$', cls:'blue-fill' },
+  { label:'México', pct:35, val:'225B$', cls:'green-fill' },
+  { label:'Vietnam',pct:26, val:'168B$', cls:'blue-fill' },
+  { label:'Europa', pct:22, val:'140B$', cls:'gray-fill' },
+];
+const container = document.getElementById('investBars');
+container.innerHTML = investData.map(d =>
+  `<div class="br-item">
+    <div class="br-label">${d.label}</div>
+    <div class="br-track">
+      <div class="br-fill ${d.cls}" data-pct="${d.pct}" style="width:0">${d.val}</div>
+    </div>
+  </div>`
+).join('');
+
+const barObs = new IntersectionObserver(entries => {
+  if(entries[0].isIntersecting) {
+    container.querySelectorAll('.br-fill').forEach((el,i) => {
+      setTimeout(() => { el.style.width = el.dataset.pct + '%'; }, i * 150);
+    });
+    barObs.disconnect();
+  }
+}, { threshold: 0.3 });
+barObs.observe(container);
+
+/* ── CHART: DISTANCE ── */
+new Chart(document.getElementById('distChart'), {
+  type: 'line',
+  data: {
+    labels: ['2010','2012','2014','2016','2017','2018','2019','2020','2021','2022','2023','2024'],
+    datasets: [
+      {
+        label: 'Distancia geopolítica media del comercio global',
+        data: [3.48, 3.45, 3.42, 3.40, 3.38, 3.32, 3.28, 3.22, 3.18, 3.14, 3.11, 3.08],
+        borderColor: '#c9a84c', borderWidth: 2,
+        pointBackgroundColor: '#c9a84c', pointRadius: 3,
+        tension: 0.4, fill: false,
+      },
+      {
+        label: 'Inicio de la guerra comercial EEUU–China',
+        data: [null,null,null,null,null,3.32,null,null,null,null,null,null],
+        borderColor: 'transparent',
+        pointBackgroundColor: '#c0453a', pointRadius: 6,
+        pointStyle: 'triangle',
+      }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: { callbacks: { label: ctx => ` ${ctx.parsed.y.toFixed(2)}` } },
+      annotation: {}
+    },
+    scales: {
+      x: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#8a8880', font:{size:11} } },
+      y: {
+        grid: { color: 'rgba(255,255,255,0.04)' },
+        ticks: { color: '#8a8880', font:{size:11}, callback: v => v.toFixed(2) },
+        min: 2.9, max: 3.6,
+        title: { display: true, text: 'Escala 0–10', color: '#5a5855', font:{size:10} }
+      }
+    }
+  }
+});
+</script>
+</body>
+</html>
